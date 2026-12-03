@@ -2323,6 +2323,99 @@
    "purpose": "Commentary / opinion",
    "own_research": false,
    "reviewed_by": "Claude (Nov 2026)"
+  },
+  "7529217027006287873": {
+   "status": "adjacent",
+   "note": "GEO / AI answer engines",
+   "reviewed_by": "Claude (Dec 2026)"
+  },
+  "7525954723422781440": {
+   "status": "subject",
+   "themes": [
+    "Social media marketing",
+    "Influencers and creators"
+   ],
+   "purpose": "Research / data / report",
+   "own_research": true,
+   "reviewed_by": "Claude (Dec 2026)"
+  },
+  "7526676310882955264": {
+   "status": "subject",
+   "themes": [
+    "Influencers and creators",
+    "Social media marketing"
+   ],
+   "purpose": "Capability, hire or practice launch",
+   "own_research": false,
+   "reviewed_by": "Claude (Dec 2026)"
+  },
+  "7529482182269100033": {
+   "status": "subject",
+   "themes": [
+    "Substack",
+    "Podcasts",
+    "Influencers and creators"
+   ],
+   "purpose": "Event, panel or training",
+   "own_research": false,
+   "reviewed_by": "Claude (Dec 2026)"
+  },
+  "7528175444609880064": {
+   "status": "subject",
+   "themes": [
+    "Influencers and creators"
+   ],
+   "purpose": "Commentary / opinion",
+   "own_research": false,
+   "reviewed_by": "Claude (Dec 2026)"
+  },
+  "7528524165935550464": {
+   "status": "subject",
+   "themes": [
+    "Influencers and creators",
+    "Social media marketing"
+   ],
+   "purpose": "Event, panel or training",
+   "own_research": false,
+   "reviewed_by": "Claude (Dec 2026)"
+  },
+  "7532375237347446784": {
+   "status": "subject",
+   "themes": [
+    "Influencers and creators"
+   ],
+   "purpose": "Event, panel or training",
+   "own_research": false,
+   "reviewed_by": "Claude (Dec 2026)"
+  },
+  "7529600356985552896": {
+   "status": "subject",
+   "themes": [
+    "Influencers and creators",
+    "Social media marketing"
+   ],
+   "purpose": "Platform/industry update round-up",
+   "own_research": false,
+   "reviewed_by": "Claude (Dec 2026)"
+  },
+  "7526979801186779136": {
+   "status": "subject",
+   "themes": [
+    "Social media marketing"
+   ],
+   "purpose": "Research / data / report",
+   "own_research": true,
+   "reviewed_by": "Claude (Dec 2026)"
+  },
+  "7524069765460549632": {
+   "status": "subject",
+   "themes": [
+    "Influencers and creators",
+    "Social media marketing"
+   ],
+   "purpose": "Capability, hire or practice launch",
+   "own_research": false,
+   "reviewed_by": "Claude (Dec 2026)"
   }
  },
  "reviewed_ids": [
@@ -8469,6 +8562,36 @@
   "7523036451647721473",
   "7523433347696513024",
   "7523762351582466048",
-  "7523818231355219968"
+  "7523818231355219968",
+  "7524069765460549632",
+  "7524126935531225088",
+  "7524448120911372288",
+  "7524468737949777920",
+  "7525887766493249536",
+  "7525954723422781440",
+  "7525965314602467329",
+  "7525968395918458881",
+  "7526584941455949825",
+  "7526676310882955264",
+  "7526979801186779136",
+  "7527135545337085952",
+  "7528011794603397120",
+  "7528089278959038464",
+  "7528175444609880064",
+  "7528475085821657088",
+  "7528524165935550464",
+  "7528785386379202560",
+  "7529115611298328576",
+  "7529217027006287873",
+  "7529482182269100033",
+  "7529600356985552896",
+  "7531010758642548736",
+  "7531019256973467648",
+  "7531050266251415553",
+  "7531411607076261888",
+  "7532016604893593600",
+  "7532375237347446784",
+  "7533177270715203586",
+  "7533212208944668672"
  ]
 }
