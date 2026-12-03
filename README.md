@@ -70,7 +70,7 @@ Commit `data/curation.json` and push. The next build picks it up.
 
 The Apify task should scrape the 34 company pages in `topics.py`, with reposts
 included or not, as the build drops them either way. It runs monthly on the 1st and the
-build follows on the 2nd. Set the task to about 80 posts per page: the busiest firms
+build follows on the 2nd, then again on the 3rd and 4th in case GitHub drops a scheduled run. Set the task to about 80 posts per page: the busiest firms
 (FTI, Edelman, SEC Newgate) post 55 to 65 times in a heavy month, and history removes
 any overlap between runs.
 
