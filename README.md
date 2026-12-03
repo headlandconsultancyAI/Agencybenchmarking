@@ -77,6 +77,22 @@ any overlap between runs.
 Free Pages needs a public repo, which makes the URL world-readable. If that's a
 problem, deploy `out/` to Cloudflare Pages behind Cloudflare Access instead.
 
+## Post visuals
+
+Each post card shows the post's image, a still from its video or the cover of its
+carousel, the same way the LinkedIn signal board does. LinkedIn signs those links
+with an expiry date (images about 20 days after the scrape, video and carousels about
+7), so `media.py` saves a small JPEG of anything new during each build and keeps it in
+`data/media/` for good. The workflow commits that folder along with the history.
+
+- It needs ffmpeg. GitHub's runners have it; the workflow installs it if not. Without
+  it, a local build just skips thumbnails and carries on.
+- The build has to run within a week of the Apify scrape, or video and carousel
+  links will already have expired. The 2nd to 4th schedule covers that.
+- Thumbnails for posts that drop out of history are deleted, so the folder stays at
+  roughly a year of posts.
+- `python build_board.py --no-media` builds without them.
+
 ## Things worth knowing
 
 - The big number on each post is reactions over that firm's 12-month median, floored

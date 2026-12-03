@@ -65,6 +65,23 @@ h2{font-size:19px;margin:0 0 4px}
 .posts{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--rule);border-radius:10px}
 .post{display:grid;grid-template-columns:74px minmax(0,1fr);gap:4px 16px;padding:16px 18px;border-top:1px solid var(--rule)}
 .post:first-child{border-top:0}
+.post.has-vis{grid-template-columns:74px minmax(0,1fr) 170px}
+.vis{position:relative;display:block;width:170px;aspect-ratio:4/3;align-self:start;overflow:hidden;
+  background:var(--paper);border:1px solid var(--rule);border-radius:8px;text-decoration:none}
+.vis img{display:block;width:100%;height:100%;object-fit:cover}
+.vis:hover{border-color:var(--cyan)}
+.vis-tag{position:absolute;left:0;bottom:0;font-size:11.5px;font-weight:600;background:rgba(0,36,74,.88);color:#fff;
+  padding:2px 8px;border-top-right-radius:6px}
+.vis-play{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;
+  background:rgba(0,36,74,.78);border:1px solid rgba(255,255,255,.55)}
+.vis-play::after{content:"";position:absolute;left:15px;top:11px;border-style:solid;border-width:8px 0 8px 13px;
+  border-color:transparent transparent transparent #fff}
+.vis.card{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:11px 12px;background:var(--surface)}
+.vis.card span{font-size:11.5px;font-weight:700;color:var(--cyan);letter-spacing:.04em}
+.vis.card b{font-size:13.5px;line-height:1.35;color:var(--ink);font-weight:600;display:-webkit-box;-webkit-line-clamp:4;
+  -webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:700px){.post.has-vis{grid-template-columns:58px minmax(0,1fr)}
+  .vis{grid-column:2;width:100%;max-width:360px;aspect-ratio:16/10;margin-top:4px}}
 .post.home{background:linear-gradient(90deg,var(--cyan-soft),transparent 60%);box-shadow:inset 3px 0 0 var(--cyan)}
 .ratio{font-size:26px;font-weight:700;line-height:1;color:var(--navy);padding-top:2px}
 .ratio small{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-top:4px;line-height:1.25}
@@ -274,6 +291,24 @@ $('#nm-more').onclick = () => { state.nmN += PAGE; renderNewMedia(); };
 function resetPages(){ state.trendN = PAGE; state.nmN = PAGE; }
 
 /* ---------- post row ---------- */
+/* the post's image, video still or carousel cover, saved at build time */
+function visual(p){
+  const href = ` href="${esc(p.u)}" target="_blank" rel="noopener"`;
+  if(p.v){
+    let tag = '', play = '';
+    if(p.k === 'v'){ play = '<span class="vis-play" aria-hidden="true"></span>'; tag = 'Video'; }
+    else if(p.k === 'd'){ tag = p.q > 1 ? `Carousel · ${p.q} slides` : 'Document'; }
+    else if(p.q > 1){ tag = `1 of ${p.q} images`; }
+    const alt = (p.k === 'v' ? 'Still from ' : p.k === 'd' ? 'Cover of ' : 'Image from ') + FIRMS[p.f].name + '’s post';
+    return `<a class="vis"${href} aria-label="${esc(alt)}, open on LinkedIn">` +
+      `<img src="${esc(p.v)}" alt="${esc(alt)}" loading="lazy" decoding="async" ` +
+      `onerror="this.closest('.post').classList.remove('has-vis');this.parentNode.remove()">` +
+      play + (tag ? `<span class="vis-tag">${esc(tag)}</span>` : '') + '</a>';
+  }
+  if(p.k === 'a' && p.a) return `<a class="vis card"${href}><span>LINK SHARE</span><b>${esc(p.a)}</b></a>`;
+  return '';
+}
+
 function postRow(p, opts={}){
   const f = FIRMS[p.f], r = ratio(p);
   const tags = (opts.nm ? p.m.map(i => `<span class="tag nm">${esc(NM[i])}</span>`) : p.t.map(i => `<span class="tag">${esc(TH[i])}</span>`));
@@ -282,7 +317,8 @@ function postRow(p, opts={}){
   if(p.n === 2) tags.push(`<span class="tag flag">Not reviewed yet</span>`);
   if(p.n === 3) tags.push(`<span class="tag flag">Adjacent: ${esc(p.p)}</span>`);
   const copy = p.n === 2 ? `<button class="copy" data-id="${p.id}">Copy ID</button>` : '';
-  return `<li class="post${f.home?' home':''}">
+  const vis = visual(p);
+  return `<li class="post${f.home?' home':''}${vis?' has-vis':''}">
     <div class="ratio${r<1?' cold':''}">${r>=10?Math.round(r):r.toFixed(1)}×<small>vs usual</small></div>
     <div>
       <div class="who"><b>${esc(f.name)}</b><time datetime="${p.d}">${fmtDate(p.d)}</time></div>
@@ -290,7 +326,7 @@ function postRow(p, opts={}){
       <p class="text" title="Click to expand">${esc(p.x.replace(/\n{2,}/g,'\n'))}</p>
       <div class="meta"><span>${p.r.toLocaleString('en-GB')} reactions</span><span>${p.c} comments</span>
         <a href="${esc(p.u)}" target="_blank" rel="noopener">Open on LinkedIn</a>${copy}</div>
-    </div></li>`;
+    </div>${vis}</li>`;
 }
 document.addEventListener('click', e => { const t = e.target.closest('.text'); if(t){ t.classList.toggle('open'); return; }
   const b = e.target.closest('.copy'); if(!b) return;
@@ -409,6 +445,8 @@ $('#about').innerHTML = `
     <li><b>Unreviewed</b> posts match new media keywords but nobody has checked them yet. ${M.counts.candidate} are waiting. Use Copy ID and <code>curate.py</code> to file them.</li>
     <li><b>Adjacent</b> posts sit just outside the definition, mostly disinformation and the odd GEO or radio post. ${M.counts.adjacent} are logged.</li>
   </ul>
+  <h3>Images and video</h3>
+  <p>Each post shows its image, a still from its video, or the cover of its carousel. LinkedIn's own links to these expire one to three weeks after a scrape, so each build saves a small copy while the link still works and keeps it. Posts scraped before December 2026 don't have one, and link shares show the article title instead.</p>
   <h3>Limits</h3>
   <p>Engagement is taken from the latest scrape that saw each post, so recent posts will keep climbing. The scraper caps how far back it reads busy pages, so history before this board started running is uneven for the highest-volume firms. Image-only and video-only posts, comments and employees' personal posts aren't captured.</p>`;
 

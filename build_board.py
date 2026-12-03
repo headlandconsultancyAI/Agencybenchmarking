@@ -11,10 +11,10 @@ a single self-contained HTML dashboard.
 
 Standard library only.
 """
-import argparse, datetime as dt, json, os, re, statistics, sys, urllib.request, urllib.error
+import argparse, datetime as dt, json, os, re, shutil, statistics, sys, urllib.request, urllib.error
 from pathlib import Path
 
-import topics, match
+import topics, match, media
 
 HERE = Path(__file__).parent
 FIRMS = topics.CORPORATE + topics.CONSUMER
@@ -58,6 +58,23 @@ def load_source(args):
     return []
 
 
+def visual_of(r):
+    """What the post shows alongside its text: the source link for a thumbnail,
+    or what kind of post it is when there's nothing to thumbnail."""
+    doc = r.get("doc") or {}
+    images = r.get("images") or []
+    if r.get("video_url"):
+        return {"kind": "video", "src": r["video_url"]}
+    if doc.get("slide_images"):
+        return {"kind": "document", "src": doc["slide_images"][0], "n": len(doc["slide_images"])}
+    if images:
+        return {"kind": "image", "src": images[0], "n": len(images)}
+    art = r.get("article") or {}
+    if art.get("title"):
+        return {"kind": "article", "art": art["title"][:160]}
+    return {"kind": "text"}
+
+
 def normalise(raw):
     out = {}
     for r in raw:
@@ -68,7 +85,7 @@ def normalise(raw):
         out[k] = {"id": k, "firm": r["author_name"], "posted_at": r.get("posted_at") or "",
                   "text": r["content"], "url": r.get("post_url") or "",
                   "reactions": e.get("total_reactions") or 0, "comments": e.get("comments") or 0,
-                  "shares": e.get("shares") or 0,
+                  "shares": e.get("shares") or 0, "vis": visual_of(r),
                   "seen": dt.date.today().isoformat()}
     return out
 
@@ -78,7 +95,8 @@ def merge(history, fresh):
     for k, r in fresh.items():
         if k in history:
             # engagement keeps climbing after publication, so take the newer numbers
-            for f in ("reactions", "comments", "shares", "text", "seen"):
+            # and LinkedIn's media links expire, so the newest scrape's link is the one to keep
+            for f in ("reactions", "comments", "shares", "text", "vis", "seen"):
                 history[k][f] = r[f]
         else:
             history[k] = r
@@ -86,7 +104,8 @@ def merge(history, fresh):
     return added
 
 
-def build_payload(history, curation, title):
+def build_payload(history, curation, title, thumbs=None):
+    thumbs = thumbs or {}
     T = match.compile_model(topics.THEMES)
     N = match.compile_model(topics.NEW_MEDIA)
     theme_names, nm_names = list(topics.THEMES), list(topics.NEW_MEDIA)
@@ -129,6 +148,15 @@ def build_payload(history, curation, title):
                      "r": p["reactions"], "c": p["comments"], "s": p["shares"],
                      "t": themes, "n": status, "m": nm, "p": purpose, "o": int(own),
                      "x": snippet, "u": p["url"]})
+        vis = p.get("vis") or {}
+        kind = vis.get("kind")
+        if p["id"] in thumbs:
+            rows[-1]["v"] = "media/" + thumbs[p["id"]]
+            rows[-1]["k"] = kind[0]                       # i image, v video, d document
+            if vis.get("n", 1) > 1:
+                rows[-1]["q"] = vis["n"]
+        elif kind == "article":
+            rows[-1]["k"], rows[-1]["a"] = "a", vis["art"]
 
     firms = [{"name": f, "group": "Consumer" if f in topics.CONSUMER else "Corporate",
               "median": medians[f], "home": f == topics.HOME_FIRM} for f in FIRMS]
@@ -149,6 +177,9 @@ def main():
     ap.add_argument("--max-age-days", type=int, default=400, help="drop posts older than this from history")
     ap.add_argument("--title", default="Peer agency LinkedIn board")
     ap.add_argument("--out", default=str(HERE / "out"))
+    ap.add_argument("--media", default=str(HERE / "data" / "media"),
+                    help="folder that keeps post thumbnails (needs ffmpeg to fetch new ones)")
+    ap.add_argument("--no-media", action="store_true", help="build without thumbnails")
     args = ap.parse_args()
 
     hist_path = Path(args.history)
@@ -161,15 +192,28 @@ def main():
     json.dump(sorted(history.values(), key=lambda r: r["posted_at"]), open(hist_path, "w", encoding="utf-8"),
               ensure_ascii=False)
 
+    # LinkedIn's media links expire 1-3 weeks after a scrape, so save a thumbnail
+    # of anything new while the link still works.
+    thumbs = {} if args.no_media else media.update(list(history.values()), args.media, lambda r: r["id"])
+
     cur_path = Path(args.curation)
     curation = json.load(open(cur_path, encoding="utf-8")) if cur_path.exists() else {}
-    payload = build_payload(history, curation, args.title)
+    payload = build_payload(history, curation, args.title, thumbs)
 
     tpl = (HERE / "template.html").read_text(encoding="utf-8")
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     html = tpl.replace("/*__DATA__*/null", data).replace("__TITLE__", args.title)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    # Thumbnails ship next to the page; only the ones this build shows.
+    site_media = out / "media"
+    if site_media.exists():
+        shutil.rmtree(site_media)
+    used = {r["v"][len("media/"):] for r in payload["posts"] if r.get("v")}
+    if used:
+        site_media.mkdir()
+        for name in used:
+            shutil.copy2(Path(args.media) / name, site_media / name)
     (out / "index.html").write_text(html, encoding="utf-8")
     (out / f"peer-board-{payload['meta']['as_of']}.html").write_text(html, encoding="utf-8")
 
@@ -177,7 +221,7 @@ def main():
     print(f"Pulled {len(fresh)} posts ({added} new). History holds {len(history)}.")
     print(f"Board covers {payload['meta']['total']} posts to {payload['meta']['as_of']}: "
           f"{c['subject']} new media, {c['candidate']} unreviewed, {c['adjacent']} adjacent.")
-    print(f"Wrote {out / 'index.html'}")
+    print(f"Wrote {out / 'index.html'} with {len(used)} thumbnails")
 
 
 if __name__ == "__main__":
